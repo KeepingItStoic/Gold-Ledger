@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gold Ledger</title>
+<meta name="claude:search" content="Gold Ledger is a black and gold personal asset tracker for phones, built for a teen learning to invest. You type in cash, stocks and other assets by hand, pick the type with radio buttons, edit them later, and see pie charts of cash holdings and of all assets combined, plus a savings goal bar. A second page tracks stocks by shares and price, shows a pie split across Roth IRA, 401(k) and individual accounts, explains each account, and can refresh live prices with a free market-data key. A gains and losses panel compares current value with the amount invested, overall and per account. It resembles a simple net worth or portfolio app.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gold Ledger">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0a0a0a">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0a0a0a;--panel:#151513;--line:#2b2a24;--ink:#f6f1e1;--soft:#a39d88;--gold:#d4af37;--yellow:#ffcf33;--red:#ff7a66;--green:#7ad69a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,"Avenir Next",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{margin:0;line-height:1.05}
+button{font:inherit;font-weight:600;cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 18px}
+input[type=text],input[type=number],input[type=password]{font:inherit;font-size:16px;min-height:46px;width:100%;border:1px solid var(--line);border-radius:12px;background:#0f0f0e;color:var(--ink);padding:0 14px}
+:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:20px}
+.muted{color:var(--soft);font-size:14px}
+.gold{color:var(--gold)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{border-bottom:1px solid var(--line);padding-top:max(14px,env(safe-area-inset-top));position:sticky;top:0;background:rgba(10,10,10,.92);backdrop-filter:blur(10px);z-index:5}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+.brand svg{flex:none}
+nav{display:flex;gap:6px;margin-top:12px}
+nav a{flex:1;text-align:center;padding:12px 8px;color:var(--soft);text-decoration:none;font-weight:600;border-bottom:3px solid transparent}
+nav a.on{color:var(--yellow);border-color:var(--yellow)}
+.hero{padding:26px 0 8px}
+.hero .lbl{color:var(--soft);font-size:15px}
+.hero .big{font-size:clamp(40px,9vw,56px);font-weight:800;color:var(--gold);line-height:1.05;font-variant-numeric:tabular-nums}
+.hero .sub{display:flex;gap:18px;flex-wrap:wrap;margin-top:8px;font-size:15px;color:var(--soft)}
+.hero .sub b{color:var(--ink);font-weight:600}
+</style>
+<header>
+  <div class="wrap">
+    <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" fill="none" stroke="#d4af37" stroke-width="2"/><path d="M8 19 L12 13 L16 16 L21 8" fill="none" stroke="#ffcf33" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Gold Ledger</div>
+    <nav><a href="#overview" id="navO">Overview</a><a href="#stocks" id="navS">Stocks by account</a></nav>
+  </div>
+</header>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;margin-top:16px}
+.chartbox h2{font-size:20px}
+.chartbox .tot{font-size:28px;font-weight:700;color:var(--gold);margin:4px 0 12px;font-variant-numeric:tabular-nums}
+.pie{display:block;width:min(260px,100%);aspect-ratio:1;margin:0 auto 14px}
+.legend{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.legend li{display:grid;grid-template-columns:14px minmax(0,1fr) auto auto;gap:10px;align-items:center;font-size:15px}
+.legend i{width:14px;height:14px;border-radius:4px}
+.legend .pct{color:var(--soft);font-variant-numeric:tabular-nums;width:3.2em;text-align:right}
+.legend .amt{font-variant-numeric:tabular-nums;font-weight:600}
+.empty{text-align:center;color:var(--soft);padding:40px 0}
+.goal{margin-top:16px}
+.goal .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.goal h2{font-size:20px}
+.goal .bar{height:16px;background:#0f0f0e;border:1px solid var(--line);border-radius:99px;overflow:hidden;margin:14px 0 8px}
+.goal .fill{height:100%;background:linear-gradient(90deg,#d4af37,#ffcf33);border-radius:99px;transition:width .6s}
+.goal .pctbig{font-size:28px;font-weight:700;color:var(--yellow);font-variant-numeric:tabular-nums}
+.linkbtn{background:none;color:var(--gold);padding:0 6px;min-height:36px;text-decoration:underline;font-weight:500}
+</style>
+
+<style>
+form h2{font-size:20px;margin-bottom:14px}
+.fields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px}
+.fields3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+@media(max-width:480px){.fields{grid-template-columns:minmax(0,1fr)}}
+fieldset{border:0;padding:0;margin:14px 0 0}
+legend{font-size:14px;color:var(--soft);margin-bottom:8px;padding:0}
+.radios{display:flex;flex-wrap:wrap;gap:8px}
+.radios label{position:relative}
+.radios input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.radios span{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border:1px solid var(--line);border-radius:99px;color:var(--soft);font-weight:500}
+.radios span::before{content:"";width:16px;height:16px;border-radius:50%;border:2px solid var(--soft);flex:none}
+.radios input:checked+span{border-color:var(--gold);color:var(--ink);background:#1e1b10}
+.radios input:checked+span::before{border-color:var(--yellow);background:radial-gradient(var(--yellow) 0 4px,transparent 5px)}
+.radios input:focus-visible+span{outline:2px solid var(--yellow);outline-offset:2px}
+.btns{display:flex;gap:10px;margin-top:16px}
+.add{flex:1;background:linear-gradient(180deg,#ffd84d,#d4af37);color:#1a1400;font-size:17px;min-height:50px}
+.cancel{background:#22211c;color:var(--ink);min-height:50px}
+.err{color:var(--red);font-size:14px;min-height:1.4em;margin:8px 0 0}
+.info{margin:12px 0 0;padding:12px 14px;border-left:3px solid var(--gold);background:#1a1810;border-radius:0 12px 12px 0;font-size:15px}
+.info b{color:var(--yellow)}
+.calc{margin:10px 0 0;font-size:15px;color:var(--soft)}
+.calc b{color:var(--gold);font-variant-numeric:tabular-nums}
+form.editing{border-color:var(--gold)}
+</style>
+
+<style>
+.list h2{font-size:20px;margin-bottom:6px}
+.items{list-style:none;margin:0;padding:0}
+.items li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.items li:last-child{border-bottom:0}
+.items .n{font-weight:600;overflow-wrap:anywhere}
+.items .d{grid-column:1;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums}
+.items .v{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.items .acts{grid-column:2;display:flex;gap:2px;justify-content:flex-end}
+.items .acts button{background:none;color:var(--soft);padding:0 10px;min-height:40px;font-weight:500}
+.items .acts button:hover{color:var(--yellow)}
+.items .acts button.del:hover{color:var(--red)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid var(--line);color:var(--soft);margin-left:6px;vertical-align:2px;font-weight:500}
+.up{color:var(--green)}.down{color:var(--red)}
+.note{font-size:13px;color:var(--soft);margin:10px 0 0}
+.note button{background:none;color:var(--gold);padding:0 4px;min-height:32px;text-decoration:underline;font-weight:500}
+.live h2{font-size:20px}
+.live .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+.live .row input{flex:1 1 200px}
+.refresh{background:linear-gradient(180deg,#ffd84d,#d4af37);color:#1a1400}
+.status{font-size:14px;margin:10px 0 0;color:var(--soft)}
+.gl h2{font-size:20px}
+.gl .headline{font-size:30px;font-weight:700;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.gl .rows{display:grid;gap:12px;margin-top:16px}
+.gl .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;font-size:15px}
+.gl .r .nums{font-variant-numeric:tabular-nums;font-weight:600;text-align:right}
+.gl .r .sm{grid-column:1/-1;font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums}
+.gl .track{grid-column:1/-1;height:8px;background:#0f0f0e;border-radius:99px;overflow:hidden;position:relative}
+.gl .track i{position:absolute;top:0;bottom:0;border-radius:99px}
+</style>
+
+<main class="wrap">
+
+<section id="pageO">
+  <div class="hero">
+    <div class="lbl">Total assets</div>
+    <div class="big" id="oTotal">$0</div>
+    <div class="sub"><span>Cash <b id="oCash">$0</b></span><span>Stocks <b id="oStocks">$0</b></span><span>Other <b id="oOther">$0</b></span><span>Stock gains <b id="oGain">$0</b></span></div>
+  </div>
+
+  <div class="panel goal">
+    <div class="row"><h2 id="goalName">My goal</h2><span class="pctbig" id="goalPct">0%</span></div>
+    <div class="bar"><div class="fill" id="goalFill"></div></div>
+    <div class="row muted"><span id="goalTxt"></span><button class="linkbtn" id="goalEdit" type="button">Change goal</button></div>
+    <form id="goalForm" hidden novalidate style="margin-top:12px">
+      <div class="fields"><input type="text" id="gName" maxlength="40" placeholder="Goal name (e.g. $5,000 by graduation)"><input type="number" id="gAmt" inputmode="decimal" min="1" placeholder="Target ($)"></div>
+      <fieldset><legend>Count toward the goal</legend><div class="radios" id="gBasis"></div></fieldset>
+      <div class="btns"><button class="add">Save goal</button><button class="cancel" type="button" id="gCancel">Cancel</button></div>
+    </form>
+  </div>
+
+  <div class="grid">
+    <div class="panel chartbox"><h2>Cash assets</h2><div class="tot" id="cashTot"></div><div id="cashPie"></div></div>
+    <div class="panel chartbox"><h2>All assets combined</h2><div class="tot" id="allTot"></div><div id="allPie"></div></div>
+  </div>
+  <div class="grid">
+    <form class="panel" id="assetForm" novalidate>
+      <h2 id="aTitle">Add an asset</h2>
+      <div class="fields">
+        <input type="text" id="aName" maxlength="40" placeholder="Name (e.g. Chase savings)" autocomplete="off">
+        <input type="number" id="aVal" inputmode="decimal" min="0" step="0.01" placeholder="Value ($)">
+      </div>
+      <fieldset><legend>Type of asset</legend><div class="radios" id="aType"></div></fieldset>
+      <div class="btns"><button class="add" id="aBtn">Add asset</button><button class="cancel" type="button" id="aCancel" hidden>Cancel</button></div>
+      <p class="err" id="aErr" role="alert"></p>
+      <p class="muted" style="margin:0">Stocks go on the <a class="gold" href="#stocks">Stocks by account</a> page so they can be tagged Roth, 401(k) or individual.</p>
+    </form>
+    <div class="panel list"><h2>My assets</h2><ul class="items" id="aList"></ul><p class="note" id="aNote"></p></div>
+  </div>
+</section>
+
+<section id="pageS" hidden>
+  <div class="hero">
+    <div class="lbl">Total in stocks</div>
+    <div class="big" id="sTotal">$0</div>
+    <div class="sub" id="sSub"></div>
+  </div>
+  <div class="grid">
+    <div class="panel chartbox"><h2>Stocks by account</h2><div class="tot" id="acctTot"></div><div id="acctPie"></div></div>
+    <form class="panel" id="stockForm" novalidate>
+      <h2 id="sTitle">Add a stock holding</h2>
+      <input type="text" id="sName" maxlength="40" placeholder="Ticker or fund name (e.g. VTI)" autocomplete="off" autocapitalize="characters">
+      <fieldset><legend>How do you want to enter it?</legend><div class="radios" id="sMode"></div></fieldset>
+      <div class="fields3" id="byShares"><input type="number" id="sShares" inputmode="decimal" min="0" step="any" placeholder="Shares"><input type="number" id="sPrice" inputmode="decimal" min="0" step="0.01" placeholder="Price per share ($)"></div>
+      <div class="fields3" id="byValue" hidden><input type="number" id="sVal" inputmode="decimal" min="0" step="0.01" placeholder="Total value ($)" style="grid-column:1/-1"></div>
+      <p class="calc" id="sCalc"></p>
+      <input type="number" id="sCost" inputmode="decimal" min="0" step="0.01" placeholder="Total you invested ($)" style="margin-top:10px">
+      <p class="muted" style="margin:6px 0 0">What you paid for it in total, so the app can show your gain or loss. Leave blank if you don't know.</p>
+      <fieldset><legend>Which account is it in?</legend><div class="radios" id="sAcct"></div></fieldset>
+      <p class="info" id="acctInfo"></p>
+      <div class="btns"><button class="add" id="sBtn">Add holding</button><button class="cancel" type="button" id="sCancel" hidden>Cancel</button></div>
+      <p class="err" id="sErr" role="alert"></p>
+    </form>
+  </div>
+  <div class="grid">
+    <div class="panel gl"><h2>Gains &amp; losses</h2><p class="muted" style="margin:4px 0 0">Current value compared with what was invested</p><div class="headline" id="glHead"></div><div class="muted" id="glSub"></div><div class="rows" id="glRows"></div></div>
+  </div>
+  <div class="grid">
+    <div class="panel list"><h2>My stock holdings</h2><ul class="items" id="sList"></ul><p class="note" id="sNote"></p></div>
+    <div class="panel live">
+      <h2>Live prices</h2>
+      <p class="muted" style="margin:6px 0 0">Paste a free Finnhub API key to pull current prices for holdings entered by shares with a real ticker (like VTI or AAPL). Funds without a ticker keep the price you type.</p>
+      <div class="row"><input type="password" id="key" placeholder="Finnhub API key" autocomplete="off"><button class="refresh" id="refresh" type="button">Refresh prices</button></div>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </div>
+</section>
+
+<p class="muted" style="text-align:center;margin:28px 0 calc(28px + env(safe-area-inset-bottom))">Saved only on this device. Prices come from Finnhub when you refresh.</p>
+</main>
+
+<script>
+{
+const KEY='goldLedger.v1';
+const TYPES=[['cash','Cash'],['crypto','Crypto'],['realestate','Real estate'],['vehicle','Vehicle'],['other','Other']];
+const ACCTS=[['roth','Roth IRA'],['k401','401(k)'],['indiv','Individual']];
+const MODES=[['shares','Shares × price'],['value','Total value']];
+const BASIS=[['all','All assets'],['invest','Cash + stocks only']];
+const PAL=['#ffcf33','#d4af37','#8a6d1c','#f6f1e1','#b88a2e','#5c5a52','#ffe9a3','#7d7764'];
+const INFO={
+ roth:'<b>Roth IRA:</b> a retirement account. You put in money you already paid tax on, and it can grow and come out tax-free in retirement. You need income from a job to put money in. Under 18, a parent opens it as a custodial Roth.',
+ k401:'<b>401(k):</b> a retirement account you get through an employer. Money usually goes in from your paycheck before taxes, and some employers add a match, which is basically free money.',
+ indiv:'<b>Individual:</b> a regular brokerage account. There are no special tax breaks, but you can take money out anytime. Under 18, it\'s a custodial account a parent manages until you\'re an adult.'
+};
+const SAMPLE={sample:true,next:9,goal:{name:'$25,000 by graduation',amt:25000,basis:'invest'},key:'',
+ assets:[{id:1,name:'Checking',value:1850,type:'cash'},{id:2,name:'High-yield savings',value:6200,type:'cash'},{id:3,name:'Cash on hand',value:300,type:'cash'},{id:4,name:'Car',value:9500,type:'vehicle'}],
+ stocks:[{id:5,name:'VOO',shares:12,price:540,cost:5600,acct:'k401'},{id:6,name:'Target date 2070 fund',value:3300,cost:3000,acct:'k401'},{id:7,name:'VTI',shares:8,price:290,cost:2100,acct:'roth'},{id:8,name:'AAPL',shares:5,price:230,cost:1250,acct:'indiv'}]};
+let S;
+try{S=JSON.parse(localStorage.getItem(KEY))||structuredClone(SAMPLE)}catch(e){S=structuredClone(SAMPLE)}
+S.goal=S.goal||{name:'My first $10,000',amt:10000,basis:'all'};S.key=S.key||'';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>n.toLocaleString('en-US',{style:'currency',currency:'USD',minimumFractionDigits:n%1?2:0,maximumFractionDigits:2});
+const r2=n=>Math.round(n*100)/100;
+const sval=s=>s.shares!=null?r2(s.shares*s.price):s.value;
+const sum=a=>a.reduce((t,x)=>t+x.value,0);
+const ssum=a=>a.reduce((t,s)=>t+sval(s),0);
+const hasCost=s=>s.cost!=null&&s.cost>=0;
+const sgn=n=>(n>0?'+':n<0?'−':'')+money(Math.abs(n));
+const pctf=(g,c)=>c>0?(g>0?'+':g<0?'−':'')+Math.abs(g/c*100).toFixed(1)+'%':'';
+const gcls=n=>n>0?'up':n<0?'down':'';
+function glOf(list){const w=list.filter(hasCost),cost=w.reduce((t,s)=>t+s.cost,0),val=ssum(w);return {cost,val,g:r2(val-cost),n:w.length,miss:list.length-w.length}}
+const label=(list,k)=>list.find(x=>x[0]===k)[1];
+const isTicker=n=>/^[A-Z][A-Z.\-]{0,5}$/.test(n);
+const pick=n=>document.querySelector(`input[name=${n}]:checked`).value;
+const setPick=(n,v)=>{const r=document.querySelector(`input[name=${n}][value="${v}"]`);if(r)r.checked=true};
+
+const radios=(el,name,list)=>{el.innerHTML=list.map(([v,t],i)=>`<label><input type="radio" name="${name}" value="${v}" ${i?'':'checked'}><span>${t}</span></label>`).join('')};
+radios($('aType'),'atype',TYPES);radios($('sAcct'),'sacct',ACCTS);radios($('sMode'),'smode',MODES);radios($('gBasis'),'gbasis',BASIS);
+$('key').value=S.key;
+
+function pie(el,data){
+ data=data.filter(d=>d.value>0);
+ const tot=data.reduce((t,d)=>t+d.value,0);
+ if(!tot){el.innerHTML='<div class="empty">Nothing here yet. Add one to see the chart.</div>';return}
+ const R=100,C=110;let a=-Math.PI/2,paths='',labels='';
+ data.forEach((d,i)=>{
+  const f=d.value/tot,col=PAL[i%PAL.length],a2=a+f*2*Math.PI;
+  if(f>=.9999)paths+=`<circle cx="${C}" cy="${C}" r="${R}" fill="${col}"/>`;
+  else{const x1=C+R*Math.cos(a),y1=C+R*Math.sin(a),x2=C+R*Math.cos(a2),y2=C+R*Math.sin(a2);
+   paths+=`<path d="M${C} ${C}L${x1.toFixed(2)} ${y1.toFixed(2)}A${R} ${R} 0 ${f>.5?1:0} 1 ${x2.toFixed(2)} ${y2.toFixed(2)}Z" fill="${col}" stroke="#151513" stroke-width="2"/>`}
+  if(f>=.07){const m=(a+a2)/2,lx=C+R*.62*Math.cos(m),ly=C+R*.62*Math.sin(m),dark=['#5c5a52','#8a6d1c','#7d7764'].includes(col);
+   labels+=`<text x="${lx.toFixed(1)}" y="${(ly+5).toFixed(1)}" text-anchor="middle" font-size="14" font-weight="700" fill="${dark?'#f6f1e1':'#1a1400'}">${Math.round(f*100)}%</text>`}
+  d.col=col;d.f=f;a=a2;
+ });
+ el.innerHTML=`<svg class="pie" viewBox="0 0 220 220" role="img" aria-label="Pie chart">${paths}${labels}</svg><ul class="legend">${data.map(d=>`<li><i style="background:${d.col}"></i><span>${esc(d.label)}</span><span class="amt">${money(d.value)}</span><span class="pct">${(d.f*100).toFixed(1)}%</span></li>`).join('')}</ul>`;
+}
+
+function render(){
+ const cash=S.assets.filter(a=>a.type==='cash'),cashT=sum(cash),stockT=ssum(S.stocks),otherT=sum(S.assets)-cashT,all=cashT+stockT+otherT;
+ const tg=glOf(S.stocks);$('oGain').textContent=tg.n?sgn(tg.g):'—';$('oGain').className=gcls(tg.g);
+ $('oTotal').textContent=money(all);$('oCash').textContent=money(cashT);$('oStocks').textContent=money(stockT);$('oOther').textContent=money(otherT);
+ $('cashTot').textContent=money(cashT);$('allTot').textContent=money(all);
+ // goal
+ const have=S.goal.basis==='invest'?cashT+stockT:all,pct=Math.min(100,have/S.goal.amt*100);
+ $('goalName').textContent=S.goal.name;$('goalFill').style.width=pct+'%';$('goalPct').textContent=Math.floor(pct)+'%';
+ $('goalTxt').textContent=`${money(have)} of ${money(S.goal.amt)}${have>=S.goal.amt?' · Goal reached!':` · ${money(S.goal.amt-have)} to go`}`;
+ pie($('cashPie'),cash.map(a=>({label:a.name,value:a.value})));
+ pie($('allPie'),[{label:'Cash',value:cashT},{label:'Stocks',value:stockT},...TYPES.filter(t=>t[0]!=='cash').map(([k,t])=>({label:t,value:sum(S.assets.filter(a=>a.type===k))}))]);
+ $('aList').innerHTML=S.assets.length?S.assets.map(a=>`<li><span class="n">${esc(a.name)}<span class="tag">${label(TYPES,a.type)}</span></span><span class="v">${money(a.value)}</span><span></span><span class="acts"><button data-edit="a${a.id}">Edit</button><button class="del" data-del="a${a.id}">Delete</button></span></li>`).join(''):'<li class="muted">No assets yet.</li>';
+ // stocks
+ const byAcct=ACCTS.map(([k,t])=>({label:t,value:ssum(S.stocks.filter(s=>s.acct===k))}));
+ $('sTotal').textContent=money(stockT);$('acctTot').textContent=money(stockT);
+ $('sSub').innerHTML=byAcct.map(d=>`<span>${d.label} <b>${money(d.value)}</b></span>`).join('');
+ pie($('acctPie'),byAcct);
+ renderGL();
+ $('sList').innerHTML=S.stocks.length?S.stocks.map(s=>{
+  let det='Total value entered';
+  if(s.shares!=null){det=`${+s.shares} shares × ${money(s.price)}`;
+   if(s.prev!=null&&s.prev!==s.price){const ch=s.price-s.prev;det+=` <span class="${ch>0?'up':'down'}">${ch>0?'▲':'▼'} ${money(Math.abs(ch))} today</span>`}}
+  if(hasCost(s)){const g=r2(sval(s)-s.cost);det+=` · invested ${money(s.cost)} · <span class="${gcls(g)}">${sgn(g)} (${pctf(g,s.cost)||'0%'})</span>`}
+  return `<li><span class="n">${esc(s.name)}<span class="tag">${label(ACCTS,s.acct)}</span></span><span class="v">${money(sval(s))}</span><span class="d">${det}</span><span class="acts"><button data-edit="s${s.id}">Edit</button><button class="del" data-del="s${s.id}">Delete</button></span></li>`}).join(''):'<li class="muted">No holdings yet.</li>';
+ const note=S.sample?'These are sample entries with made-up prices so you can see the charts. <button data-clear>Clear samples</button>':(S.undo?`Deleted “${esc(S.undo.item.name)}”. <button data-undo>Undo</button>`:'');
+ $('aNote').innerHTML=note;$('sNote').innerHTML=note;
+ if(S.updated&&!$('status').dataset.busy)$('status').textContent='Last updated '+new Date(S.updated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+ save();
+}
+
+function renderGL(){
+ const t=glOf(S.stocks);
+ if(!t.n){$('glHead').textContent='—';$('glHead').className='headline';$('glSub').textContent='Add "Total you invested" to a holding to see gains and losses.';$('glRows').innerHTML='';return}
+ $('glHead').textContent=`${sgn(t.g)} ${pctf(t.g,t.cost)?'('+pctf(t.g,t.cost)+')':''}`;$('glHead').className='headline '+gcls(t.g);
+ $('glSub').textContent=`Invested ${money(t.cost)} · worth ${money(t.val)} now${t.miss?` · ${t.miss} holding${t.miss>1?'s':''} without an invested amount not counted`:''}`;
+ const rows=ACCTS.map(([k,l])=>({l,...glOf(S.stocks.filter(s=>s.acct===k))})).filter(r=>r.n);
+ const mx=Math.max(...rows.map(r=>Math.abs(r.g)),1);
+ $('glRows').innerHTML=rows.map(r=>{const w=Math.abs(r.g)/mx*50;return `<div class="r"><span>${r.l}</span><span class="nums ${gcls(r.g)}">${sgn(r.g)} ${pctf(r.g,r.cost)}</span>
+  <span class="track"><i style="left:${r.g>=0?50:50-w}%;width:${w}%;background:${r.g>=0?'var(--green)':'var(--red)'}"></i><i style="left:50%;width:1px;background:var(--soft)"></i></span>
+  <span class="sm">Invested ${money(r.cost)} → ${money(r.val)}</span></div>`}).join('');
+}
+
+// ----- editing state -----
+let editA=null,editS=null;
+function stopEditA(){editA=null;$('assetForm').classList.remove('editing');$('aTitle').textContent='Add an asset';$('aBtn').textContent='Add asset';$('aCancel').hidden=true;$('aName').value='';$('aVal').value='';$('aErr').textContent=''}
+function stopEditS(){editS=null;$('stockForm').classList.remove('editing');$('sTitle').textContent='Add a stock holding';$('sBtn').textContent='Add holding';$('sCancel').hidden=true;['sName','sShares','sPrice','sVal','sCost'].forEach(i=>$(i).value='');$('sErr').textContent='';updCalc()}
+$('aCancel').onclick=stopEditA;$('sCancel').onclick=stopEditS;
+
+function clearSample(){if(S.sample){S.assets=[];S.stocks=[];S.sample=false}}
+
+$('assetForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const name=$('aName').value.trim(),val=parseFloat($('aVal').value),type=pick('atype');
+ if(!name){$('aErr').textContent='Give it a name.';$('aName').focus();return}
+ if(!(val>=0)||$('aVal').value===''){$('aErr').textContent='Enter a value of $0 or more.';$('aVal').focus();return}
+ const item={name:name.slice(0,40),value:r2(val),type};
+ if(editA!=null){Object.assign(S.assets.find(a=>a.id===editA),item)}
+ else{clearSample();S.assets.push({id:S.next++,...item})}
+ S.undo=null;stopEditA();render();
+});
+
+function mode(){const m=pick('smode');$('byShares').hidden=m!=='shares';$('byValue').hidden=m!=='value';updCalc()}
+function updCalc(){
+ if(pick('smode')==='shares'){const sh=parseFloat($('sShares').value),p=parseFloat($('sPrice').value);
+  $('sCalc').innerHTML=sh>0&&p>0?`${sh} × ${money(p)} = <b>${money(r2(sh*p))}</b>`:'Shares × price per share = total value'}
+ else $('sCalc').textContent='';
+}
+$('sMode').addEventListener('change',mode);['sShares','sPrice'].forEach(i=>$(i).addEventListener('input',updCalc));
+const showInfo=()=>{$('acctInfo').innerHTML=INFO[pick('sacct')]};
+$('sAcct').addEventListener('change',showInfo);
+
+$('stockForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ let name=$('sName').value.trim();const acct=pick('sacct'),m=pick('smode');
+ if(!name){$('sErr').textContent='Enter a ticker or fund name.';$('sName').focus();return}
+ if(isTicker(name.toUpperCase())&&name.length<=6)name=name.toUpperCase();
+ const cv=$('sCost').value,cost=parseFloat(cv);
+ if(cv!==''&&!(cost>=0)){$('sErr').textContent='Invested amount should be $0 or more.';$('sCost').focus();return}
+ let item={name:name.slice(0,40),acct,cost:cv===''?null:r2(cost)};
+ if(m==='shares'){const sh=parseFloat($('sShares').value),p=parseFloat($('sPrice').value);
+  if(!(sh>0)){$('sErr').textContent='Enter how many shares.';$('sShares').focus();return}
+  if(!(p>0)){$('sErr').textContent='Enter the price per share.';$('sPrice').focus();return}
+  Object.assign(item,{shares:sh,price:r2(p),value:undefined})}
+ else{const v=parseFloat($('sVal').value);if(!(v>=0)||$('sVal').value===''){$('sErr').textContent='Enter the total value.';$('sVal').focus();return}
+  Object.assign(item,{value:r2(v),shares:null,price:undefined})}
+ if(editS!=null){const s=S.stocks.find(x=>x.id===editS);Object.assign(s,item);delete s.prev}
+ else{clearSample();S.stocks.push({id:S.next++,...item})}
+ S.undo=null;stopEditS();render();
+});
+
+// goal
+$('goalEdit').onclick=()=>{$('goalForm').hidden=false;$('gName').value=S.goal.name;$('gAmt').value=S.goal.amt;setPick('gbasis',S.goal.basis||'all');$('gName').focus()};
+$('gCancel').onclick=()=>{$('goalForm').hidden=true};
+$('goalForm').addEventListener('submit',e=>{e.preventDefault();const n=$('gName').value.trim(),a=parseFloat($('gAmt').value);
+ if(n)S.goal.name=n.slice(0,40);if(a>0)S.goal.amt=r2(a);S.goal.basis=pick('gbasis');$('goalForm').hidden=true;render()});
+
+// list clicks
+document.addEventListener('click',e=>{
+ const d=e.target.closest('[data-del]'),ed=e.target.closest('[data-edit]');
+ if(d){const k=d.dataset.del[0]==='a'?'assets':'stocks',id=+d.dataset.del.slice(1),i=S[k].findIndex(x=>x.id===id);
+  if(i>-1){S.undo={k,i,item:S[k][i]};S[k].splice(i,1);if(editA===id)stopEditA();if(editS===id)stopEditS();render()}}
+ if(ed){const t=ed.dataset.edit[0],id=+ed.dataset.edit.slice(1);
+  if(t==='a'){const a=S.assets.find(x=>x.id===id);editA=id;$('aName').value=a.name;$('aVal').value=a.value;setPick('atype',a.type);
+   $('assetForm').classList.add('editing');$('aTitle').textContent='Edit asset';$('aBtn').textContent='Save changes';$('aCancel').hidden=false;
+   $('assetForm').scrollIntoView({behavior:'smooth',block:'center'});$('aVal').focus({preventScroll:true})}
+  else{const s=S.stocks.find(x=>x.id===id);editS=id;$('sName').value=s.name;setPick('sacct',s.acct);
+   if(s.shares!=null){setPick('smode','shares');$('sShares').value=s.shares;$('sPrice').value=s.price}else{setPick('smode','value');$('sVal').value=s.value}
+   $('sCost').value=hasCost(s)?s.cost:'';mode();showInfo();$('stockForm').classList.add('editing');$('sTitle').textContent='Edit holding';$('sBtn').textContent='Save changes';$('sCancel').hidden=false;
+   $('stockForm').scrollIntoView({behavior:'smooth',block:'center'})}}
+ if(e.target.closest('[data-undo]')&&S.undo){S[S.undo.k].splice(S.undo.i,0,S.undo.item);S.undo=null;render()}
+ if(e.target.closest('[data-clear]')){S={sample:false,assets:[],stocks:[],next:1,goal:S.goal,key:S.key};stopEditA();stopEditS();render()}
+});
+
+// live prices (Finnhub)
+$('key').addEventListener('change',()=>{S.key=$('key').value.trim();save()});
+async function refresh(){
+ const key=$('key').value.trim(),st=$('status');S.key=key;
+ if(!key){st.textContent='Paste your Finnhub API key first.';return}
+ const list=S.stocks.filter(s=>s.shares!=null&&isTicker(s.name));
+ if(!list.length){st.textContent='No holdings with a ticker and share count to update.';return}
+ st.dataset.busy=1;$('refresh').disabled=true;let ok=0,bad=[];
+ for(const s of list){
+  st.textContent=`Updating ${s.name}… (${ok+bad.length+1} of ${list.length})`;
+  try{
+   const r=await fetch('https://finnhub.io/api/v1/quote?symbol='+encodeURIComponent(s.name),{headers:{'X-Finnhub-Token':key}});
+   if(r.status===401||r.status===403)throw new Error('key');
+   if(r.status===429)throw new Error('limit');
+   const q=await r.json();
+   if(q&&q.c>0){s.price=r2(q.c);s.prev=q.pc>0?r2(q.pc):null;ok++}else bad.push(s.name);
+  }catch(err){
+   delete st.dataset.busy;$('refresh').disabled=false;
+   st.textContent=err.message==='key'?'Finnhub didn\'t accept that key. Double-check it.':err.message==='limit'?'Hit the free limit (60 per minute). Wait a minute and try again.':'Couldn\'t reach Finnhub. Live prices only work once the app is hosted on your own site, not inside the Claude preview.';
+   render();return}
+ }
+ delete st.dataset.busy;$('refresh').disabled=false;S.updated=Date.now();render();
+ st.textContent=`Updated ${ok} holding${ok===1?'':'s'} just now.${bad.length?` No price found for ${bad.join(', ')}.`:''}`;
+}
+$('refresh').onclick=refresh;
+
+function route(){
+ const s=location.hash==='#stocks';
+ $('pageO').hidden=s;$('pageS').hidden=!s;
+ $('navO').classList.toggle('on',!s);$('navS').classList.toggle('on',s);
+ scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+mode();showInfo();route();render();
+// auto-refresh when opened, at most every 15 minutes
+if(S.key&&!S.sample&&(!S.updated||Date.now()-S.updated>9e5))refresh();
+}
+</script>
+</body>
+</html>
