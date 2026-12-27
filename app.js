@@ -10,11 +10,11 @@ const INFO={
  k401:'<b>401(k):</b> a retirement account you get through an employer. Money usually goes in from your paycheck before taxes, and some employers add a match, which is basically free money.',
  indiv:'<b>Individual:</b> a regular brokerage account. There are no special tax breaks, but you can take money out anytime. Under 18, it\'s a custodial account a parent manages until you\'re an adult.'
 };
-const SAMPLE={sample:true,next:9,goal:{name:'$25,000 by graduation',amt:25000,basis:'invest'},key:'',
- assets:[{id:1,name:'Checking',value:1850,type:'cash'},{id:2,name:'High-yield savings',value:6200,type:'cash'},{id:3,name:'Cash on hand',value:300,type:'cash'},{id:4,name:'Car',value:9500,type:'vehicle'}],
- stocks:[{id:5,name:'VOO',shares:12,price:540,cost:5600,acct:'k401'},{id:6,name:'Target date 2070 fund',value:3300,cost:3000,acct:'k401'},{id:7,name:'VTI',shares:8,price:290,cost:2100,acct:'roth'},{id:8,name:'AAPL',shares:5,price:230,cost:1250,acct:'indiv'}]};
+const EMPTY={next:1,key:'',assets:[],stocks:[]};
 let S;
-try{S=JSON.parse(localStorage.getItem(KEY))||structuredClone(SAMPLE)}catch(e){S=structuredClone(SAMPLE)}
+try{S=JSON.parse(localStorage.getItem(KEY))||structuredClone(EMPTY)}catch(e){S=structuredClone(EMPTY)}
+// Older versions saved made-up sample entries on first open; drop them.
+if(S.sample){S={...structuredClone(EMPTY),key:S.key,goal:S.goal&&S.goal.name!=='$25,000 by graduation'?S.goal:null}}
 S.goal=S.goal||{name:'My first $10,000',amt:10000,basis:'all'};S.key=S.key||'';
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const $=id=>document.getElementById(id);
@@ -79,7 +79,7 @@ function render(){
    if(s.prev!=null&&s.prev!==s.price){const ch=s.price-s.prev;det+=` <span class="${ch>0?'up':'down'}">${ch>0?'▲':'▼'} ${money(Math.abs(ch))} today</span>`}}
   if(hasCost(s)){const g=r2(sval(s)-s.cost);det+=` · invested ${money(s.cost)} · <span class="${gcls(g)}">${sgn(g)} (${pctf(g,s.cost)||'0%'})</span>`}
   return `<li><span class="n">${esc(s.name)}<span class="tag">${label(ACCTS,s.acct)}</span></span><span class="v">${money(sval(s))}</span><span class="d">${det}</span><span class="acts"><button data-edit="s${s.id}">Edit</button><button class="del" data-del="s${s.id}">Delete</button></span></li>`}).join(''):'<li class="muted">No holdings yet.</li>';
- const note=S.sample?'These are sample entries with made-up prices so you can see the charts. <button data-clear>Clear samples</button>':(S.undo?`Deleted “${esc(S.undo.item.name)}”. <button data-undo>Undo</button>`:'');
+ const note=S.undo?`Deleted “${esc(S.undo.item.name)}”. <button data-undo>Undo</button>`:'';
  $('aNote').innerHTML=note;$('sNote').innerHTML=note;
  if(S.updated&&!$('status').dataset.busy)$('status').textContent='Last updated '+new Date(S.updated).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
  save();
@@ -103,8 +103,6 @@ function stopEditA(){editA=null;$('assetForm').classList.remove('editing');$('aT
 function stopEditS(){editS=null;$('stockForm').classList.remove('editing');$('sTitle').textContent='Add a stock holding';$('sBtn').textContent='Add holding';$('sCancel').hidden=true;['sName','sShares','sPrice','sVal','sCost'].forEach(i=>$(i).value='');$('sErr').textContent='';updCalc()}
 $('aCancel').onclick=stopEditA;$('sCancel').onclick=stopEditS;
 
-function clearSample(){if(S.sample){S.assets=[];S.stocks=[];S.sample=false}}
-
 $('assetForm').addEventListener('submit',e=>{
  e.preventDefault();
  const name=$('aName').value.trim(),val=parseFloat($('aVal').value),type=pick('atype');
@@ -112,7 +110,7 @@ $('assetForm').addEventListener('submit',e=>{
  if(!(val>=0)||$('aVal').value===''){$('aErr').textContent='Enter a value of $0 or more.';$('aVal').focus();return}
  const item={name:name.slice(0,40),value:r2(val),type};
  if(editA!=null){Object.assign(S.assets.find(a=>a.id===editA),item)}
- else{clearSample();S.assets.push({id:S.next++,...item})}
+ else{S.assets.push({id:S.next++,...item})}
  S.undo=null;stopEditA();render();
 });
 
@@ -141,7 +139,7 @@ $('stockForm').addEventListener('submit',e=>{
  else{const v=parseFloat($('sVal').value);if(!(v>=0)||$('sVal').value===''){$('sErr').textContent='Enter the total value.';$('sVal').focus();return}
   Object.assign(item,{value:r2(v),shares:null,price:undefined})}
  if(editS!=null){const s=S.stocks.find(x=>x.id===editS);Object.assign(s,item);delete s.prev}
- else{clearSample();S.stocks.push({id:S.next++,...item})}
+ else{S.stocks.push({id:S.next++,...item})}
  S.undo=null;stopEditS();render();
 });
 
@@ -165,7 +163,6 @@ document.addEventListener('click',e=>{
    $('sCost').value=hasCost(s)?s.cost:'';mode();showInfo();$('stockForm').classList.add('editing');$('sTitle').textContent='Edit holding';$('sBtn').textContent='Save changes';$('sCancel').hidden=false;
    $('stockForm').scrollIntoView({behavior:'smooth',block:'center'})}}
  if(e.target.closest('[data-undo]')&&S.undo){S[S.undo.k].splice(S.undo.i,0,S.undo.item);S.undo=null;render()}
- if(e.target.closest('[data-clear]')){S={sample:false,assets:[],stocks:[],next:1,goal:S.goal,key:S.key};stopEditA();stopEditS();render()}
 });
 
 // live prices (Finnhub)
@@ -203,5 +200,5 @@ function route(){
 addEventListener('hashchange',route);
 mode();showInfo();route();render();
 // auto-refresh when opened, at most every 15 minutes
-if(S.key&&!S.sample&&(!S.updated||Date.now()-S.updated>9e5))refresh();
+if(S.key&&(!S.updated||Date.now()-S.updated>9e5))refresh();
 }
