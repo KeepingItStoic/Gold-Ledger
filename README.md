@@ -39,4 +39,4 @@ All entries are saved in the browser's local storage on the device. Nothing is s
 
 ## Tech
 
-One self-contained `index.html` file: HTML, CSS and vanilla JavaScript, with no build step or framework. Pie charts are hand-drawn SVG.
+Plain HTML (`index.html`), CSS (`styles.css`) and vanilla JavaScript (`app.js`), with no build step or framework. Pie charts are hand-drawn SVG.
