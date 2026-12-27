@@ -1,0 +1,4 @@
+# Private keys. Never commit these.
+.env.local
+.env*.local
+.dev.vars
