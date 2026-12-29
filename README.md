@@ -33,23 +33,6 @@ The key is saved only in the browser on that device. **Never commit the API key 
 
 Live prices only update holdings entered as **Shares × price** with a real ticker (for example VTI or AAPL). Funds without a ticker keep the price typed in.
 
-## Brokerage sync (SnapTrade)
-
-The app can pull holdings from a connected brokerage. SnapTrade needs secret keys, so they live in a small private proxy (`worker/`, a Cloudflare Worker), never in this public repo. The proxy is read-only and only answers requests that carry your passphrase.
-
-1. Keys go in `.env.local` for `tools/check-accounts.mjs` (already gitignored). Run `node --env-file=.env.local tools/check-accounts.mjs` to confirm the account shows up.
-2. Deploy the proxy from the `worker/` folder:
-   ```bash
-   cd worker
-   npx wrangler deploy
-   npx wrangler secret put SNAPTRADE_CLIENT_ID
-   npx wrangler secret put SNAPTRADE_CONSUMER_KEY
-   npx wrangler secret put APP_PASSPHRASE
-   ```
-3. In the app, open **Stocks by account**, find **Brokerage sync**, enter the proxy address and passphrase, and tap **Sync holdings**.
-
-Synced holdings are replaced on every sync. Holdings you typed in by hand are never touched.
-
 ## Data and privacy
 
 All entries are saved in the browser's local storage on the device. Nothing is sent anywhere except ticker symbols, which go to Finnhub when prices refresh. Clearing Safari's website data erases the entries.
