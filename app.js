@@ -191,6 +191,37 @@ async function refresh(){
 }
 $('refresh').onclick=refresh;
 
+// brokerage sync (SnapTrade via the private proxy in /worker)
+$('syncUrl').value=S.syncUrl||'';$('syncPass').value=S.syncPass||'';
+$('syncUrl').addEventListener('change',()=>{S.syncUrl=$('syncUrl').value.trim().replace(/\/+$/,'');save()});
+$('syncPass').addEventListener('change',()=>{S.syncPass=$('syncPass').value;save()});
+const acctOf=t=>/roth/i.test(t)?'roth':/401/.test(t)?'k401':'indiv';
+async function sync(){
+ const url=$('syncUrl').value.trim().replace(/\/+$/,''),pass=$('syncPass').value,st=$('syncStatus');
+ S.syncUrl=url;S.syncPass=pass;
+ if(!url||!pass){st.textContent='Enter the proxy address and passphrase first.';return}
+ $('sync').disabled=true;st.textContent='Syncing…';
+ try{
+  const r=await fetch(url+'/holdings',{headers:{Authorization:'Bearer '+pass}});
+  if(r.status===401)throw new Error('pass');
+  if(!r.ok)throw new Error('http');
+  const {accounts}=await r.json();
+  const fresh=[];
+  for(const a of accounts)for(const p of a.positions){
+   const cost=p.avgCost>0?r2(p.avgCost*p.units):null;
+   fresh.push({name:p.symbol.slice(0,40),acct:acctOf(a.type+' '+a.name),shares:p.units,price:r2(p.price),cost,src:'st'});
+  }
+  S.stocks=S.stocks.filter(s=>s.src!=='st');
+  for(const f of fresh)S.stocks.push({id:S.next++,...f});
+  S.updated=Date.now();S.undo=null;save();render();
+  st.textContent=`Synced ${fresh.length} holding${fresh.length===1?'':'s'} from ${accounts.length} account${accounts.length===1?'':'s'}.`;
+ }catch(err){
+  st.textContent=err.message==='pass'?'The proxy didn\'t accept that passphrase.':err.message==='http'?'The proxy answered with an error. Check the keys saved on it.':'Couldn\'t reach the proxy. Check the address.';
+ }
+ $('sync').disabled=false;
+}
+$('sync').onclick=sync;
+
 function route(){
  const s=location.hash==='#stocks';
  $('pageO').hidden=s;$('pageS').hidden=!s;

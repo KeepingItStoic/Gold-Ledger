@@ -97,6 +97,13 @@
       <div class="row"><input type="password" id="key" placeholder="Finnhub API key" autocomplete="off"><button class="refresh" id="refresh" type="button">Refresh prices</button></div>
       <p class="status" id="status" role="status"></p>
     </div>
+    <div class="panel live">
+      <h2>Brokerage sync</h2>
+      <p class="muted" style="margin:6px 0 0">Pull holdings from the connected brokerage through your private proxy. Read-only. Synced holdings are replaced each time you sync; ones you typed in are never touched.</p>
+      <div class="row"><input type="url" id="syncUrl" placeholder="Proxy address (https://…workers.dev)" autocomplete="off"></div>
+      <div class="row"><input type="password" id="syncPass" placeholder="Passphrase" autocomplete="off"><button class="refresh" id="sync" type="button">Sync holdings</button></div>
+      <p class="status" id="syncStatus" role="status"></p>
+    </div>
   </div>
 </section>
 
